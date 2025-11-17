@@ -1,7 +1,5 @@
 # HashLips NFT Contract Collection
 
-![](https://github.com/HashLips/hashlips_nft_contract/blob/main/logo.png)
-
 A collection of optimized NFT smart contracts for Ethereum and EVM-compatible blockchains. These contracts have been enhanced with security improvements, gas optimizations, and better error handling.
 
 ## Table of Contents
@@ -75,7 +73,7 @@ Each contract has been optimized for security, gas efficiency, and production re
 - Collectibles with quantities
 - Multi-tier NFT systems
 
-## ✨ Features
+## Features
 
 ### Security Enhancements
 - ✅ **ReentrancyGuard** protection on all payable functions
