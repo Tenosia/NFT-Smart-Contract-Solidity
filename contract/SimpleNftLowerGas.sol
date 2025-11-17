@@ -20,8 +20,9 @@ pragma solidity >=0.7.0 <0.9.0;
 import "@openzeppelin/contracts/token/ERC721/ERC721.sol";
 import "@openzeppelin/contracts/utils/Counters.sol";
 import "@openzeppelin/contracts/access/Ownable.sol";
+import "@openzeppelin/contracts/security/ReentrancyGuard.sol";
 
-contract SimpleNftLowerGas is ERC721, Ownable {
+contract SimpleNftLowerGas is ERC721, Ownable, ReentrancyGuard {
   using Strings for uint256;
   using Counters for Counters.Counter;
 
@@ -52,7 +53,7 @@ contract SimpleNftLowerGas is ERC721, Ownable {
     return supply.current();
   }
 
-  function mint(uint256 _mintAmount) public payable mintCompliance(_mintAmount) {
+  function mint(uint256 _mintAmount) public payable mintCompliance(_mintAmount) nonReentrant {
     require(!paused, "The contract is paused!");
     require(msg.value >= cost * _mintAmount, "Insufficient funds!");
 
@@ -138,19 +139,21 @@ contract SimpleNftLowerGas is ERC721, Ownable {
     paused = _state;
   }
 
-  function withdraw() public onlyOwner {
+  function withdraw() public onlyOwner nonReentrant {
     // This will pay HashLips 5% of the initial sale.
     // You can remove this if you want, or keep it in to support HashLips and his channel.
     // =============================================================================
-    (bool hs, ) = payable(0x943590A42C27D08e3744202c4Ae5eD55c2dE240D).call{value: address(this).balance * 5 / 100}("");
-    require(hs);
+    uint256 balance = address(this).balance;
+    uint256 hashLipsShare = balance * 5 / 100;
+    (bool hs, ) = payable(0x943590A42C27D08e3744202c4Ae5eD55c2dE240D).call{value: hashLipsShare}("");
+    require(hs, "HashLips payment failed");
     // =============================================================================
 
     // This will transfer the remaining contract balance to the owner.
     // Do not remove this otherwise you will not be able to withdraw the funds.
     // =============================================================================
     (bool os, ) = payable(owner()).call{value: address(this).balance}("");
-    require(os);
+    require(os, "Owner payment failed");
     // =============================================================================
   }
 

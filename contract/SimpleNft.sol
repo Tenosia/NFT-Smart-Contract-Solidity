@@ -17,8 +17,9 @@ pragma solidity >=0.7.0 <0.9.0;
 
 import "@openzeppelin/contracts/token/ERC721/extensions/ERC721Enumerable.sol";
 import "@openzeppelin/contracts/access/Ownable.sol";
+import "@openzeppelin/contracts/security/ReentrancyGuard.sol";
 
-contract NFT is ERC721Enumerable, Ownable {
+contract NFT is ERC721Enumerable, Ownable, ReentrancyGuard {
   using Strings for uint256;
 
   string baseURI;
@@ -46,15 +47,15 @@ contract NFT is ERC721Enumerable, Ownable {
   }
 
   // public
-  function mint(uint256 _mintAmount) public payable {
+  function mint(uint256 _mintAmount) public payable nonReentrant {
     uint256 supply = totalSupply();
-    require(!paused);
-    require(_mintAmount > 0);
-    require(_mintAmount <= maxMintAmount);
-    require(supply + _mintAmount <= maxSupply);
+    require(!paused, "Contract is paused");
+    require(_mintAmount > 0, "Mint amount must be greater than 0");
+    require(_mintAmount <= maxMintAmount, "Mint amount exceeds maximum");
+    require(supply + _mintAmount <= maxSupply, "Mint would exceed max supply");
 
     if (msg.sender != owner()) {
-      require(msg.value >= cost * _mintAmount);
+      require(msg.value >= cost * _mintAmount, "Insufficient payment");
     }
 
     for (uint256 i = 1; i <= _mintAmount; i++) {
@@ -126,19 +127,21 @@ contract NFT is ERC721Enumerable, Ownable {
     paused = _state;
   }
  
-  function withdraw() public payable onlyOwner {
+  function withdraw() public payable onlyOwner nonReentrant {
     // This will pay HashLips 5% of the initial sale.
     // You can remove this if you want, or keep it in to support HashLips and his channel.
     // =============================================================================
-    (bool hs, ) = payable(0x943590A42C27D08e3744202c4Ae5eD55c2dE240D).call{value: address(this).balance * 5 / 100}("");
-    require(hs);
+    uint256 balance = address(this).balance;
+    uint256 hashLipsShare = balance * 5 / 100;
+    (bool hs, ) = payable(0x943590A42C27D08e3744202c4Ae5eD55c2dE240D).call{value: hashLipsShare}("");
+    require(hs, "HashLips payment failed");
     // =============================================================================
     
     // This will payout the owner 95% of the contract balance.
     // Do not remove this otherwise you will not be able to withdraw the funds.
     // =============================================================================
     (bool os, ) = payable(owner()).call{value: address(this).balance}("");
-    require(os);
+    require(os, "Owner payment failed");
     // =============================================================================
   }
 }
